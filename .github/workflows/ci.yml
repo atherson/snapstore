@@ -1,0 +1,21 @@
+name: ci
+on: [push, pull_request]
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - { name: release,       flags: "-DCMAKE_BUILD_TYPE=Release -DSNAPSTORE_WERROR=ON" }
+          - { name: asan-ubsan,    flags: "-DCMAKE_BUILD_TYPE=Debug -DSNAPSTORE_SANITIZER=address" }
+          - { name: tsan,          flags: "-DCMAKE_BUILD_TYPE=Debug -DSNAPSTORE_SANITIZER=thread" }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build ${{ matrix.flags }}
+        env: { CXX: g++-13 }
+      - name: Build
+        run: cmake --build build -j
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
